@@ -1,0 +1,6 @@
+{
+  "name": "AASTMT Room Booking System",
+  "description": "A comprehensive Room and Lecture Hall Management System for AASTMT with RBAC and time-constrained booking logic.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

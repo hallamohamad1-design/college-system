@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Helvetica Neue", Arial, sans-serif;
+
+  --color-bg-canvas: #f0f2f5;
+  --color-sidebar-bg: #1a237e;
+  --color-sidebar-text: #ffffff;
+  --color-card-bg: #ffffff;
+  --color-primary: #283593;
+  --color-accent: #00bcd4;
+  --color-text-main: #333333;
+  --color-text-secondary: #666666;
+  --color-border-color: #e0e0e0;
+  --color-success: #4caf50;
+  --color-warning: #ff9800;
+  --color-danger: #f44336;
+}
+
+@layer utilities {
+  @media print {
+    nav { display: none !important; }
+    header { display: none !important; }
+    .no-print { display: none !important; }
+    main { padding: 0 !important; background-color: white !important; margin: 0 !important; width: 100% !important; height: auto !important; overflow: visible !important; }
+    .rounded-xl { border-radius: 0 !important; border: 1px solid #eee !important; box-shadow: none !important; }
+    .shadow-sm { box-shadow: none !important; }
+    .bg-bg-canvas { background-color: white !important; }
+    .space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem !important; }
+    table { border: 1px solid #eee !important; width: 100% !important; }
+    .h-screen { height: auto !important; overflow: visible !important; }
+    body { background-color: white !important; }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-bg-canvas text-text-main antialiased;
+  }
+}

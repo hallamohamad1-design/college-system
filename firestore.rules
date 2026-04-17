@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields:
+    //   - employeeId: string (required)
+    //   - name: string (required)
+    //   - role: string (Admin, Branch Manager, Employee, Secretary)
+    //   - email: string (required)
+    //   - regNumber: string (required for custom auth)
+    //
+    // Collection: rooms
+    // Fields:
+    //   - name: string (required)
+    //   - type: string (Lecture, Multi-Purpose)
+    //
+    // Collection: bookings
+    // Fields:
+    //   - roomId: string (required)
+    //   - userId: string (required)
+    //   - employeeId: string (required)
+    //   - date: string (required)
+    //   - startTime: string (required)
+    //   - endTime: string (required)
+    //   - type: string (Fixed, Exceptional, Multi-Purpose)
+    //   - status: string (Pending, Approved, Rejected)
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+             (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' || 
+              (request.auth.token.email == "hallamohamad1@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isBranchManager() {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Branch Manager';
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validation for Booking document
+    function isValidBooking(data) {
+      return data.roomId is string && 
+             data.employeeId is string &&
+             data.date is string && data.date.matches("^\\d{4}-\\d{2}-\\d{2}$") &&
+             data.startTime is string &&
+             data.endTime is string &&
+             data.status in ['Pending', 'Approved', 'Rejected', 'AdminApproved'] &&
+             data.type in ['Exceptional', 'Multi-Purpose'] &&
+             data.userId == request.auth.uid &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    // User profiles
+    match /users/{userId} {
+      allow read: if isAuthenticated(); // Allow reading profiles for identity display
+      
+      // Allow creation of bootstrap privileged users OR normal employees
+      allow create: if isAuthenticated() && isOwner(userId) && (
+        (request.resource.data.role == 'Employee') || 
+        (request.resource.data.role == 'Admin' && request.resource.data.name == 'Akram' && request.resource.data.regNumber == '232425') ||
+        (request.resource.data.role == 'Branch Manager' && request.resource.data.name == 'faisal' && request.resource.data.regNumber == '201003') ||
+        (request.resource.data.role == 'Secretary' && (
+          (request.resource.data.name == 'rania' && request.resource.data.regNumber == '251004') ||
+          (request.resource.data.name == 'ali' && request.resource.data.regNumber == '230042')
+        ))
+      );
+      
+      // For Demo/Test Bench: Allow users to switch their own roles to test constraints
+      allow update: if isOwner(userId) || isAdmin();
+    }
+
+    // Rooms - Publicly viewable name, but type/details might be sensitive
+    match /rooms/{roomId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || isBranchManager();
+    }
+
+    // Bookings - The core logic
+    match /bookings/{bookingId} {
+      // Admin and Branch Manager see everything for organizational oversight
+      // Employees/Secretaries can only see their own (Blind Booking requirement)
+      // PLUS: Everyone can see Approved/AdminApproved for conflict checking
+      allow read: if isAdmin() || isBranchManager() || 
+                    (isAuthenticated() && (
+                      resource.data.userId == request.auth.uid || 
+                      resource.data.status in ['Approved', 'AdminApproved']
+                    ));
+      
+      // Creation: Employees and Secretaries can create Pending bookings
+      allow create: if isAuthenticated() && 
+                    isValidBooking(request.resource.data) && 
+                    request.resource.data.status == 'Pending';
+
+      // Updates: 
+      // 1. Admin can approve Pending to AdminApproved, or reject.
+      // 2. Branch Manager can approve AdminApproved to Approved, or reject.
+      allow update: if isAdmin() || isBranchManager();
+      
+      allow delete: if isAdmin() || isBranchManager();
+    }
+
+    // Global settings
+    match /settings/{settingId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || isBranchManager();
+    }
+  }
+}

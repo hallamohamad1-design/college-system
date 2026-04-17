@@ -1,0 +1,110 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Represents a staff member in the system.",
+      "type": "object",
+      "properties": {
+        "employeeId": {
+          "type": "string",
+          "description": "The unique Employee ID (Primary Identifier)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the staff member"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Admin", "Branch Manager", "Employee", "Secretary"],
+          "description": "Access level within the system"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "regNumber": {
+          "type": "string",
+          "description": "AASTMT Registration Number"
+        },
+        "displayPermissions": {
+          "type": "object",
+          "description": "User-level overrides (e.g., viewAvailableRooms)"
+        }
+      },
+      "required": ["employeeId", "name", "role", "email"]
+    },
+    "Room": {
+      "title": "Room",
+      "description": "A physical room or lecture hall.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["Lecture", "Multi-Purpose"]
+        },
+        "building": { "type": "string" },
+        "capacity": { "type": "number" }
+      },
+      "required": ["name", "type"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "A room reservation request or confirmed slot.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "userId": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["Fixed", "Exceptional", "Multi-Purpose"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Approved", "Rejected"]
+        },
+        "rejectionReason": { "type": "string" },
+        "suggestedAlternatives": {
+          "type": "object",
+          "description": "Admin suggestions for time/room"
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "userId", "date", "startTime", "endTime", "status", "type"]
+    },
+    "SystemSettings": {
+      "title": "System Settings",
+      "description": "Global configuration for slots and schedules.",
+      "type": "object",
+      "properties": {
+        "timeSlots": {
+          "type": "array",
+          "description": "Available time slots for bookings"
+        },
+        "ramadanMode": { "type": "boolean" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles indexed by Firebase Auth UID"
+    },
+    "/rooms/{roomId}": {
+      "schema": "Room",
+      "description": "List of available rooms"
+    },
+    "/bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "All booking requests and history"
+    },
+    "/settings/global": {
+      "schema": "SystemSettings",
+      "description": "Global system configuration"
+    }
+  }
+}
